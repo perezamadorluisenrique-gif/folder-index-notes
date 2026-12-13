@@ -4,6 +4,8 @@ Keeps an index note in each folder up to date with links to the notes and subfol
 
 ![An index note for the Work folder: links to its subfolders and notes, with the writer's own intro and outro kept around the generated list](https://raw.githubusercontent.com/perezamadorluisenrique-gif/folder-index-notes/main/docs/screenshot.png)
 
+**Interface languages:** English, 简体中文, 日本語, 한국어, Español, Deutsch, Français, Português (Brasil) and Русский, following Obsidian's language setting. A translation that reads wrong? [Open an issue](https://github.com/perezamadorluisenrique-gif/folder-index-notes/issues/new/choose) with the text and what it should say.
+
 ## Why this one
 
 - **Only touches its own block.** The list lives between two comment markers; anything you write above or below stays.

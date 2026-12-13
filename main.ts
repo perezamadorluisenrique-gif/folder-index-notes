@@ -3,6 +3,7 @@ import type { App, TAbstractFile } from 'obsidian';
 
 import { applyBlock, buildBlock, indexFileName, isExcluded, parentOf, parseRules, upToDate } from './src/index-note.ts';
 import type { IndexItem, SortOrder } from './src/index-note.ts';
+import { t as tr } from './src/i18n.ts';
 
 interface FolderIndexSettings {
   /** Keep existing index notes current as notes come and go. */
@@ -37,13 +38,13 @@ class ConfirmModal extends Modal {
   }
 
   onOpen(): void {
-    this.titleEl.setText('Update folder indexes');
+    this.titleEl.setText(tr('confirm.title'));
     this.contentEl.createEl('p', { text: this.message });
     new Setting(this.contentEl)
-      .addButton((b) => b.setButtonText('Cancel').onClick(() => this.close()))
+      .addButton((b) => b.setButtonText(tr('confirm.cancel')).onClick(() => this.close()))
       .addButton((b) =>
         b
-          .setButtonText('Continue')
+          .setButtonText(tr('confirm.continue'))
           .setCta()
           .onClick(() => {
             this.chosen = true;
@@ -70,19 +71,19 @@ export default class FolderIndexNotesPlugin extends Plugin {
 
     this.addCommand({
       id: 'update-folder-index',
-      name: "Update this note's folder index",
+      name: tr('command.updateThis'),
       icon: 'list-tree',
       checkCallback: (checking) => {
         const file = this.app.workspace.getActiveFile();
         if (!file) return false;
-        if (!checking) void this.safeUpdate(parentOf(file.path), true).then((r) => new Notice(r === 'none' ? 'Nothing to index here: the folder is excluded, empty or could not be updated.' : 'Folder index updated.'));
+        if (!checking) void this.safeUpdate(parentOf(file.path), true).then((r) => new Notice(r === 'none' ? tr('notice.none') : tr('notice.updated')));
         return true;
       },
     });
 
     this.addCommand({
       id: 'update-all-indexes',
-      name: 'Create or update indexes in all folders',
+      name: tr('command.updateAll'),
       icon: 'folder-sync',
       callback: () => void this.updateEverything(),
     });
@@ -240,16 +241,16 @@ export default class FolderIndexNotesPlugin extends Plugin {
     const rules = parseRules(this.settings.excluded);
     const targets = this.allFolders().filter((f) => !isExcluded(f.path, rules) && f.children.some((c) => c instanceof TFile && c.extension === 'md'));
     if (targets.length === 0) {
-      new Notice('No folders with notes to index.');
+      new Notice(tr('notice.noFolders'));
       return;
     }
     const ok = await new Promise<boolean>((resolve) =>
-      new ConfirmModal(this.app, `This creates or updates an index note in ${targets.length} folders. Only the part between the folder-index markers changes; anything else you wrote in an index note stays.`, resolve).open(),
+      new ConfirmModal(this.app, tr('confirm.message', { count: targets.length }), resolve).open(),
     );
     if (!ok) return;
     const counts = { created: 0, updated: 0, same: 0, none: 0 };
     for (const folder of targets) counts[await this.safeUpdate(folder.path, true)]++;
-    new Notice(`Indexes: ${counts.created} created, ${counts.updated} updated, ${counts.same} already current.`);
+    new Notice(tr('notice.counts', { created: counts.created, updated: counts.updated, same: counts.same }));
   }
 }
 
@@ -264,42 +265,42 @@ class FolderIndexSettingTab extends PluginSettingTab {
     const s = this.plugin.settings;
 
     new Setting(containerEl)
-      .setName('Keep indexes current')
-      .setDesc('Update a folder\'s index note when notes are added, removed or renamed in it.')
+      .setName(tr('settings.autoUpdate.name'))
+      .setDesc(tr('settings.autoUpdate.desc'))
       .addToggle((t) => t.setValue(s.autoUpdate).onChange(async (v) => { s.autoUpdate = v; await this.plugin.saveSettings(); }));
 
     new Setting(containerEl)
-      .setName('Create missing indexes')
-      .setDesc('Also create an index note in a folder that has none. Off by default: use the command to create them once.')
+      .setName(tr('settings.autoCreate.name'))
+      .setDesc(tr('settings.autoCreate.desc'))
       .addToggle((t) => t.setValue(s.autoCreate).onChange(async (v) => { s.autoCreate = v; await this.plugin.saveSettings(); }));
 
     new Setting(containerEl)
-      .setName('Index note name')
-      .setDesc('Use {{folder}} for the folder name. Changing it does not rename indexes you already have.')
+      .setName(tr('settings.name.name'))
+      .setDesc(tr('settings.name.desc', { token: '{{folder}}' }))
       .addText((t) => t.setValue(s.nameTemplate).onChange(async (v) => { s.nameTemplate = v; await this.plugin.saveSettings(); }));
 
     new Setting(containerEl)
-      .setName('Order')
+      .setName(tr('settings.order.name'))
       .addDropdown((d) =>
-        d.addOption('name', 'A to Z').addOption('name-desc', 'Z to A').setValue(s.order).onChange(async (v) => {
+        d.addOption('name', tr('settings.order.asc')).addOption('name-desc', tr('settings.order.desc')).setValue(s.order).onChange(async (v) => {
           s.order = v === 'name-desc' ? 'name-desc' : 'name';
           await this.plugin.saveSettings();
         }),
       );
 
     new Setting(containerEl)
-      .setName('Folders heading')
-      .setDesc('Leave empty for a plain list.')
+      .setName(tr('settings.foldersHeading.name'))
+      .setDesc(tr('settings.heading.desc'))
       .addText((t) => t.setValue(s.foldersHeading).onChange(async (v) => { s.foldersHeading = v.trim(); await this.plugin.saveSettings(); }));
 
     new Setting(containerEl)
-      .setName('Notes heading')
-      .setDesc('Leave empty for a plain list.')
+      .setName(tr('settings.notesHeading.name'))
+      .setDesc(tr('settings.heading.desc'))
       .addText((t) => t.setValue(s.notesHeading).onChange(async (v) => { s.notesHeading = v.trim(); await this.plugin.saveSettings(); }));
 
     new Setting(containerEl)
-      .setName('Excluded folders')
-      .setDesc('One per line. End with /* to skip the subfolders too, for example Archive/*.')
+      .setName(tr('settings.excluded.name'))
+      .setDesc(tr('settings.excluded.desc', { example: 'Archive/*' }))
       .addTextArea((t) => t.setValue(s.excluded).onChange(async (v) => { s.excluded = v; await this.plugin.saveSettings(); }));
   }
 }
