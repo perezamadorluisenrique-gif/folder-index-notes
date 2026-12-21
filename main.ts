@@ -4,6 +4,7 @@ import type { App, TAbstractFile } from 'obsidian';
 import { applyBlock, buildBlock, indexFileName, isExcluded, parentOf, parseRules, upToDate } from './src/index-note.ts';
 import type { IndexItem, SortOrder } from './src/index-note.ts';
 import { t as tr } from './src/i18n.ts';
+import { renderMore } from './src/more-link.ts';
 
 interface FolderIndexSettings {
   /** Keep existing index notes current as notes come and go. */
@@ -302,5 +303,6 @@ class FolderIndexSettingTab extends PluginSettingTab {
       .setName(tr('settings.excluded.name'))
       .setDesc(tr('settings.excluded.desc', { example: 'Archive/*' }))
       .addTextArea((t) => t.setValue(s.excluded).onChange(async (v) => { s.excluded = v; await this.plugin.saveSettings(); }));
+    renderMore(this.containerEl, (el) => new Setting(el));
   }
 }
